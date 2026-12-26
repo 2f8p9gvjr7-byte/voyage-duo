@@ -1,1648 +1,363 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Voyage Duo</title>
-
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
-
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Voyage Duo">
-<meta name="theme-color" content="#0d1b2a">
-
-<link rel="manifest" href="manifest.json">
-
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icon-192.png">
-
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: #0d1b2a;
-    color: #fff;
-    min-height: 100vh;
-    padding: 12px;
-    padding-top: max(12px, env(safe-area-inset-top));
-    padding-bottom: max(92px, calc(env(safe-area-inset-bottom) + 72px));
-    padding-left: max(12px, env(safe-area-inset-left));
-    padding-right: max(12px, env(safe-area-inset-right));
-  }
-
-  header {
-    background: #1b263b;
-    border: 2px solid #ffd60a;
-    border-radius: 12px;
-    padding: 14px 16px;
-    margin-bottom: 14px;
-    text-align: center;
-  }
-  header h1 { color: #ffd60a; font-size: 22px; font-weight: 800; letter-spacing: 0.5px; }
-  header p { color: #a8dadc; font-size: 13px; margin-top: 4px; }
-
-  /* Bandeau de mise à jour */
-  .update-banner {
-    display: none;
-    background: #06d6a0;
-    color: #0d1b2a;
-    border-radius: 12px;
-    padding: 12px 16px;
-    margin-bottom: 12px;
-    font-size: 14px;
-    font-weight: 700;
-    text-align: center;
-    cursor: pointer;
-    animation: pulse 2s ease-in-out infinite;
-  }
-  .update-banner.show { display: block; }
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.85; }
-  }
-
-  /* Sélecteur de voyage */
-  .voyage-bar {
-    background: #1b263b;
-    border-radius: 12px;
-    padding: 10px;
-    margin-bottom: 14px;
-    border: 2px solid #ffd60a;
-  }
-  .voyage-label {
-    font-size: 11px;
-    color: #ffd60a;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin-bottom: 6px;
-    font-weight: 700;
-    text-align: center;
-  }
-  .voyage-controls {
-    display: grid;
-    grid-template-columns: 1fr auto auto auto auto;
-    gap: 6px;
-    align-items: stretch;
-  }
-  .voyage-select {
-    background: #ffd60a;
-    color: #0d1b2a;
-    border: none;
-    border-radius: 8px;
-    padding: 10px 8px;
-    font-size: 15px;
-    font-weight: 800;
-    text-align: center;
-    text-align-last: center;
-    -webkit-appearance: none;
-    appearance: none;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M5 8l5 5 5-5' stroke='%230d1b2a' stroke-width='2' fill='none' stroke-linecap='round'/></svg>");
-    background-repeat: no-repeat;
-    background-position: right 8px center;
-    background-size: 16px;
-    padding-right: 28px;
-    min-width: 0;
-  }
-  .v-btn {
-    background: #415a77;
-    color: #fff;
-    border: none;
-    border-radius: 8px;
-    padding: 0 8px;
-    font-size: 17px;
-    font-weight: 800;
-    cursor: pointer;
-    min-width: 36px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .v-btn:active { transform: scale(0.94); }
-  .v-btn.add { background: #06d6a0; color: #0d1b2a; }
-  .v-btn.duplicate { background: #4cc9f0; color: #0d1b2a; }
-  .v-btn.rename { background: #415a77; }
-  .v-btn.delete { background: #e63946; }
-  .v-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-  .tabs {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 6px;
-    margin-bottom: 14px;
-  }
-  .tab {
-    background: #415a77;
-    color: #fff;
-    border: 2px solid #415a77;
-    border-radius: 10px;
-    padding: 10px 4px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    text-align: center;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    transition: transform 0.05s;
-  }
-  .tab:active { transform: scale(0.96); }
-  .tab.active { background: #ffd60a; color: #0d1b2a; border-color: #ffd60a; }
-  .tab .num { display: block; font-size: 10px; opacity: 0.7; margin-bottom: 2px; }
-  .tab.active .num { opacity: 0.6; }
-
-  .person-name-wrap {
-    background: #1b263b;
-    border-radius: 12px;
-    padding: 12px;
-    margin-bottom: 14px;
-    border: 2px solid #415a77;
-  }
-  .person-name-wrap label {
-    display: block;
-    font-size: 11px;
-    color: #a8dadc;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin-bottom: 6px;
-    font-weight: 700;
-  }
-  .person-name-input {
-    width: 100%;
-    background: #fff700;
-    color: #0d1b2a;
-    border: none;
-    border-radius: 8px;
-    padding: 14px 12px;
-    font-size: 18px;
-    font-weight: 800;
-    text-align: center;
-  }
-  .person-name-input:focus { outline: 3px solid #ffb703; }
-
-  .rubrique {
-    background: #1b263b;
-    border-radius: 12px;
-    margin-bottom: 12px;
-    border: 2px solid #415a77;
-    overflow: hidden;
-  }
-  .rubrique-header { background: #415a77; padding: 10px 12px; }
-  .rubrique-title-input {
-    width: 100%;
-    background: #ffd60a;
-    color: #0d1b2a;
-    border: none;
-    border-radius: 6px;
-    padding: 10px 10px;
-    font-size: 15px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    text-align: center;
-  }
-  .rubrique-title-input:focus { outline: 3px solid #ffb703; }
-
-  .items { padding: 8px; }
-  .item-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; touch-action: pan-y; }
-  .item-row.dragging {
-    opacity: 0.5;
-    background: #2a3a52;
-    border-radius: 8px;
-  }
-  .item-row.drop-target-above {
-    border-top: 3px solid #ffd60a;
-    padding-top: 3px;
-  }
-  .item-row.drop-target-below {
-    border-bottom: 3px solid #ffd60a;
-    padding-bottom: 3px;
-  }
-  .drag-handle {
-    flex-shrink: 0;
-    width: 28px;
-    height: 36px;
-    background: transparent;
-    color: #778da9;
-    border: none;
-    font-size: 20px;
-    font-weight: 900;
-    cursor: grab;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-  .drag-handle:active { cursor: grabbing; color: #ffd60a; }
-  .check-btn {
-    flex-shrink: 0;
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    border: 2px solid #778da9;
-    background: #0d1b2a;
-    color: transparent;
-    font-size: 20px;
-    font-weight: 900;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .check-btn.checked { background: #06d6a0; border-color: #06d6a0; color: #0d1b2a; }
-  .check-btn:active { transform: scale(0.92); }
-
-  .item-input {
-    flex: 1;
-    background: #e0e1dd;
-    color: #0d1b2a;
-    border: 1px solid #778da9;
-    border-radius: 6px;
-    padding: 10px 10px;
-    font-size: 16px;
-    font-weight: 500;
-    min-width: 0;
-  }
-  .item-input:focus { outline: 2px solid #ffd60a; background: #fff; }
-  .item-input.checked { text-decoration: line-through; color: #778da9; background: #2a3a52; }
-
-  .add-item-btn {
-    width: 100%;
-    background: transparent;
-    color: #a8dadc;
-    border: 2px dashed #415a77;
-    border-radius: 8px;
-    padding: 10px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    margin-top: 4px;
-  }
-  .add-item-btn:active { background: #2a3a52; }
-
-  .delete-item-btn {
-    flex-shrink: 0;
-    width: 28px;
-    height: 36px;
-    background: transparent;
-    color: #e63946;
-    border: none;
-    font-size: 18px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .progress-bar {
-    background: #1b263b;
-    border-radius: 12px;
-    padding: 10px 14px;
-    margin-bottom: 14px;
-    border: 2px solid #415a77;
-  }
-  .progress-text {
-    display: flex;
-    justify-content: space-between;
-    font-size: 12px;
-    font-weight: 700;
-    color: #a8dadc;
-    margin-bottom: 6px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-  .progress-track { height: 8px; background: #0d1b2a; border-radius: 4px; overflow: hidden; }
-  .progress-fill {
-    height: 100%;
-    background: linear-gradient(90deg, #06d6a0, #ffd60a);
-    transition: width 0.3s;
-    border-radius: 4px;
-  }
-
-  .reset-btn {
-    position: fixed;
-    bottom: max(12px, env(safe-area-inset-bottom));
-    left: 12px;
-    right: 12px;
-    background: #2a3a52;
-    color: #a8dadc;
-    border: 2px solid #415a77;
-    border-radius: 12px;
-    padding: 12px;
-    font-size: 13px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-    z-index: 100;
-  }
-  .reset-btn:active { transform: scale(0.97); }
-
-  .modal-bg {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.75);
-    z-index: 200;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-  }
-  .modal-bg.show { display: flex; }
-  .modal {
-    background: #1b263b;
-    border: 2px solid #ffd60a;
-    border-radius: 14px;
-    padding: 20px;
-    max-width: 360px;
-    width: 100%;
-    text-align: center;
-  }
-  .modal h3 { color: #ffd60a; font-size: 18px; margin-bottom: 8px; }
-  .modal p { color: #e0e1dd; font-size: 14px; margin-bottom: 16px; line-height: 1.4; }
-  .modal input {
-    width: 100%;
-    background: #fff700;
-    color: #0d1b2a;
-    border: none;
-    border-radius: 8px;
-    padding: 12px;
-    font-size: 16px;
-    font-weight: 700;
-    text-align: center;
-    margin-bottom: 16px;
-  }
-  .modal-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .modal button {
-    padding: 12px;
-    border-radius: 8px;
-    font-weight: 800;
-    font-size: 14px;
-    border: none;
-    cursor: pointer;
-    text-transform: uppercase;
-  }
-  .modal-cancel { background: #415a77; color: #fff; }
-  .modal-confirm { background: #06d6a0; color: #0d1b2a; }
-  .modal-confirm.danger { background: #e63946; color: #fff; }
-  .modal-buttons.stack { grid-template-columns: 1fr; }
-  .modal .fusion-details { text-align: left; font-size: 14px; line-height: 1.5; margin-bottom: 16px; color: #e0e1dd; }
-  .modal .fusion-details strong { color: #ffd60a; }
-
-  /* Fusion entre deux iPhones */
-  .fusion-bar {
-    background: #1b263b;
-    border-radius: 12px;
-    padding: 10px;
-    margin-bottom: 14px;
-    border: 2px solid #06d6a0;
-  }
-  .fusion-title {
-    font-size: 11px; color: #06d6a0; text-transform: uppercase;
-    letter-spacing: 1px; margin-bottom: 8px; font-weight: 700; text-align: center;
-  }
-  .fusion-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .fusion-btn {
-    border: none; border-radius: 10px; padding: 13px 8px;
-    font-size: 15px; font-weight: 800; cursor: pointer; min-height: 48px;
-  }
-  .fusion-btn.send { background: #06d6a0; color: #0d1b2a; }
-  .fusion-btn.receive { background: #ffd60a; color: #0d1b2a; }
-  .fusion-btn:active { transform: scale(0.97); }
-  .fusion-help { color: #a8dadc; font-size: 12px; line-height: 1.45; text-align: center; margin-top: 8px; }
-  .fusion-status { color: #e0e1dd; font-size: 12px; text-align: center; margin-top: 6px; }
-  .fusion-undo {
-    display: none; width: 100%; margin-top: 8px; background: transparent;
-    color: #ffb703; border: 1px dashed #ffb703; border-radius: 8px;
-    padding: 9px; font-size: 13px; font-weight: 700; cursor: pointer;
-  }
-  .fusion-undo.show { display: block; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Décodeur Q-code NOTAM</title>
+  <meta name="theme-color" content="#f4f6fa">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Q-code">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./leaflet.css">
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-
-<div class="update-banner" id="updateBanner" onclick="applyUpdate()">
-  🔄 Nouvelle version disponible — appuyez pour mettre à jour
-</div>
-
-<header>
-  <h1>✈ VOYAGE DUO</h1>
-  <p>5 personnes • 8 rubriques chacune <span style="opacity:0.5;font-size:11px;">• v1.9</span></p>
-</header>
-
-<div class="voyage-bar">
-  <div class="voyage-label" id="voyageLabel">Voyage en cours</div>
-  <div class="voyage-controls">
-    <select class="voyage-select" id="voyageSelect"></select>
-    <button class="v-btn rename" onclick="askRenameVoyage()" title="Renommer">✎</button>
-    <button class="v-btn add" id="addVoyageBtn" onclick="addVoyage()" title="Nouveau voyage">+</button>
-    <button class="v-btn duplicate" id="dupVoyageBtn" onclick="duplicateVoyage()" title="Dupliquer ce voyage">⧉</button>
-    <button class="v-btn delete" id="delVoyageBtn" onclick="askDeleteVoyage()" title="Supprimer ce voyage">🗑</button>
-  </div>
-</div>
-
-<div class="fusion-bar">
-  <div class="fusion-title">Fusion avec l'autre iPhone</div>
-  <div class="fusion-buttons">
-    <button class="fusion-btn send" onclick="envoyerFusion()">⇪ Envoyer ce voyage</button>
-    <button class="fusion-btn receive" onclick="recevoirFusion()">⇩ Recevoir une fusion</button>
-  </div>
-  <p class="fusion-help">Départ simple : l'un crée le voyage, lui donne son nom et l'envoie à l'autre, qui l'ajoute : même nom sur les deux iPhones. Ensuite, chacun affiche ce voyage pour le remplir. Pour fusionner, l'un envoie le voyage affiché par AirDrop ou iMessage, l'autre le reçoit, puis renvoie le voyage fusionné.</p>
-  <p class="fusion-status" id="fusionStatus"></p>
-  <button class="fusion-undo" id="fusionUndoBtn" onclick="askUndoFusion()">Annuler la dernière fusion reçue</button>
-  <input type="file" id="fusionFileInput" accept=".json,application/json" style="display:none" />
-</div>
-
-<div class="progress-bar">
-  <div class="progress-text">
-    <span id="progressLabel">Progression</span>
-    <span id="progressCount">0 / 0</span>
-  </div>
-  <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
-</div>
-
-<div class="tabs" id="tabs"></div>
-
-<div id="personPanel"></div>
-
-<button class="reset-btn" onclick="askResetAll()">Tout effacer</button>
-
-<div class="modal-bg" id="modalRename">
-  <div class="modal">
-    <h3>Nom du voyage</h3>
-    <input type="text" id="renameInput" maxlength="40" placeholder="Ex: Italie août 2026" />
-    <div class="modal-buttons">
-      <button class="modal-cancel" onclick="closeModal('modalRename')">Annuler</button>
-      <button class="modal-confirm" onclick="confirmRename()">Valider</button>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-couches" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7l10-5Z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></symbol>
+  <symbol id="i-carte" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></symbol>
+  <symbol id="i-aide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5"/><circle cx="12" cy="17.5" r=".6" fill="currentColor"/></symbol>
+  <symbol id="i-brief" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 2h6v4H9z"/></symbol>
+  <symbol id="i-outils" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0 5 5L22 14l-4 4-2.3-2.3a4 4 0 0 0-5-5L2 2"/><path d="M2 22l7-7"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></symbol>
+  <symbol id="i-notam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11v3l11 5V6L3 11z"/><path d="M14 9a4 4 0 0 1 0 6"/><path d="M6 15v4h3"/><path d="M18 7.5a7 7 0 0 1 0 9"/></symbol>
+  <symbol id="i-zone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-dasharray="3 2.4"><path d="M4 7l8-4 8 5-2 11H6z"/></symbol>
+  <symbol id="i-cercle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3.5 2.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-avion" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c.9 0 1.4 1 1.4 2.4V9l7.6 4.4v2l-7.6-2.2v4.6l2.4 1.8v1.6L12 20.3l-3.8.9v-1.6l2.4-1.8v-4.6L3 15.4v-2L10.6 9V4.9c0-1.4.5-2.4 1.4-2.4Z"/></symbol>
+  <symbol id="i-plein" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-fermer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-crayon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M16 3l5 5L8 21H3v-5z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 17 5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></symbol>
+  <symbol id="i-dossier" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-cible" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></symbol>
+  <symbol id="i-oeil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-oeil-non" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/></symbol>
+  <symbol id="i-partager" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></symbol>
+  <symbol id="i-horloge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-livre" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 4h7a3 3 0 0 1 3 3v14a2.5 2.5 0 0 0-2.5-2.5H2zM22 4h-7a3 3 0 0 0-3 3v14a2.5 2.5 0 0 1 2.5-2.5H22z"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></symbol>
+  <symbol id="i-coche" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-alerte" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-regle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></symbol>
+  <symbol id="i-poubelle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
+</defs></svg>
+  <header>
+    <h1>NOTAM</h1>
+    <div class="entete-droite">
+      <a class="lien-haut" href="https://sofia-briefing.aviation-civile.gouv.fr/" target="_blank" rel="noopener"><svg class="ico"><use href="#i-globe"/></svg>SOFIA</a>
+      <a class="lien-haut" href="https://www.sia.aviation-civile.gouv.fr/schedules" target="_blank" rel="noopener"><svg class="ico"><use href="#i-carte"/></svg>AZBA</a>
+      <button id="btnAide" class="lien-haut aide-btn" aria-label="Mode d'emploi"><svg class="ico"><use href="#i-aide"/></svg></button>
+      <div id="statut" class="statut" title="État de la connexion">●</div>
     </div>
-  </div>
-</div>
+  </header>
 
-<div class="modal-bg" id="modalDeleteVoyage">
-  <div class="modal">
-    <h3>Supprimer ce voyage ?</h3>
-    <p>Le voyage <strong id="delVoyageName"></strong> et toutes ses saisies seront définitivement perdus.</p>
-    <div class="modal-buttons">
-      <button class="modal-cancel" onclick="closeModal('modalDeleteVoyage')">Annuler</button>
-      <button class="modal-confirm danger" onclick="confirmDeleteVoyage()">Supprimer</button>
-    </div>
-  </div>
-</div>
+  <nav class="onglets">
+    <button data-tab="trier" class="actif"><svg class="ico"><use href="#i-brief"/></svg>Briefing</button>
+    <button data-tab="carte"><svg class="ico"><use href="#i-carte"/></svg>Carte</button>
+    <button data-tab="outils"><svg class="ico"><use href="#i-outils"/></svg>Outils</button>
+  </nav>
+  <nav class="sous-onglets" hidden>
+    <button data-outil="decoder">Décoder</button>
+    <button data-outil="lexique">Lexique</button>
+    <button data-outil="chercher">Chercher</button>
+    <button data-outil="liste">Codes</button>
+  </nav>
 
-<div class="modal-bg" id="modalResetAll">
-  <div class="modal">
-    <h3>Tout effacer ?</h3>
-    <p>Cela supprimera <strong>tous les voyages</strong> et toutes leurs saisies. Action irréversible.</p>
-    <div class="modal-buttons">
-      <button class="modal-cancel" onclick="closeModal('modalResetAll')">Annuler</button>
-      <button class="modal-confirm danger" onclick="doResetAll()">Tout effacer</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-bg" id="modalFusion">
-  <div class="modal">
-    <h3 id="fusionModalTitle">Fusionner ?</h3>
-    <div class="fusion-details" id="fusionModalDetails"></div>
-    <div class="modal-buttons stack" id="fusionModalButtons"></div>
-  </div>
-</div>
-
-<div class="modal-bg" id="modalUndoFusion">
-  <div class="modal">
-    <h3>Annuler la dernière fusion ?</h3>
-    <p>L'appli reviendra à l'état d'avant la dernière fusion reçue. Les modifications faites depuis cette fusion seront aussi perdues.</p>
-    <div class="modal-buttons">
-      <button class="modal-cancel" onclick="closeModal('modalUndoFusion')">Non</button>
-      <button class="modal-confirm danger" onclick="doUndoFusion()">Oui, annuler</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-bg" id="modalLimit">
-  <div class="modal">
-    <h3>Limite atteinte</h3>
-    <p>Tu as déjà <strong>10 voyages</strong> en cours. Supprime un voyage existant pour en ajouter un nouveau.</p>
-    <div class="modal-buttons" style="grid-template-columns: 1fr;">
-      <button class="modal-cancel" onclick="closeModal('modalLimit')">OK</button>
-    </div>
-  </div>
-</div>
-
-<script>
-// ========================================================================
-// SERVICE WORKER : mises à jour automatiques transparentes
-// ========================================================================
-let waitingWorker = null;
-
-function applyUpdate() {
-  if (waitingWorker) {
-    waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-  } else {
-    location.reload();
-  }
-}
-
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').then(reg => {
-      // Version déjà téléchargée lors d'une ouverture précédente : réafficher le bandeau
-      if (reg.waiting && navigator.serviceWorker.controller) {
-        waitingWorker = reg.waiting;
-        document.getElementById('updateBanner').classList.add('show');
-      }
-
-      // Vérifier immédiatement s'il y a une mise à jour
-      reg.update();
-
-      // Vérifier toutes les 30 secondes tant que l'app est ouverte
-      setInterval(() => reg.update(), 30000);
-
-      reg.addEventListener('updatefound', () => {
-        const newWorker = reg.installing;
-        if (!newWorker) return;
-        newWorker.addEventListener('statechange', () => {
-          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-            // Nouvelle version prête : afficher le bandeau
-            waitingWorker = newWorker;
-            document.getElementById('updateBanner').classList.add('show');
-          }
-        });
-      });
-    }).catch(e => console.log('SW registration failed:', e));
-
-    // Quand le nouveau SW prend le contrôle, recharger la page
-    let reloading = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloading) return;
-      reloading = true;
-      window.location.reload();
-    });
-  });
-}
-
-// ========================================================================
-// APPLICATION
-// ========================================================================
-const STORAGE_KEY = 'voyage_duo_v1';
-const BACKUP_FUSION_KEY = 'voyage_duo_avant_fusion';
-const APP_VERSION = '1.9';
-const NB_PERSONNES = 5;
-const NB_RUBRIQUES = 8;
-const MAX_VOYAGES = 10;
-
-// === FUSION : fonctions pures (testables hors navigateur) ===
-function nouvelId(prefixe) {
-  if (typeof crypto !== 'undefined' && crypto.randomUUID) return (prefixe || 'id') + '_' + crypto.randomUUID();
-  return (prefixe || 'id') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
-}
-function nombreSur(v, defaut) {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : (defaut || 0);
-}
-function texteSur(v, max) {
-  return typeof v === 'string' ? v.slice(0, max || 500) : '';
-}
-function normaliserTexte(s) {
-  return String(s || '').trim().toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, ' ');
-}
-function hashTexte(s) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
-  return (h >>> 0).toString(36);
-}
-function articleVide(ordre) {
-  return { id: nouvelId('a'), texte: '', texteMaj: 0, coche: false, cocheMaj: 0,
-           ordre: nombreSur(ordre, 1000), ordreMaj: 0, creeLe: Date.now(), rempli: false };
-}
-function normaliserArticle(brut, pi, ri, idx, occurrences) {
-  const b = (brut && typeof brut === 'object') ? brut : {};
-  const texte = texteSur(b.texte, 500);
-  let id = texteSur(b.id, 120);
-  if (!id) {
-    if (texte.trim() !== '') {
-      const cle = normaliserTexte(texte);
-      const n = (occurrences[cle] || 0) + 1;
-      occurrences[cle] = n;
-      id = 'legacy_p' + pi + '_r' + ri + '_' + hashTexte(cle) + '_' + n;
-    } else {
-      id = nouvelId('a');
-    }
-  }
-  return {
-    id: id,
-    texte: texte,
-    texteMaj: nombreSur(b.texteMaj, 0),
-    coche: b.coche === true,
-    cocheMaj: nombreSur(b.cocheMaj, 0),
-    ordre: nombreSur(b.ordre, (idx + 1) * 1000),
-    ordreMaj: nombreSur(b.ordreMaj, 0),
-    creeLe: nombreSur(b.creeLe, 0),
-    rempli: b.rempli === true || texte.trim() !== ''
-  };
-}
-function normaliserSuppressions(brut) {
-  if (!Array.isArray(brut)) return [];
-  const parId = new Map();
-  brut.slice(0, 2000).forEach(x => {
-    if (!x || typeof x !== 'object') return;
-    const id = texteSur(x.id, 120);
-    if (!id) return;
-    const sup = {
-      id: id,
-      personne: Math.min(NB_PERSONNES - 1, Math.max(0, Math.floor(nombreSur(x.personne, 0)))),
-      rubrique: Math.min(NB_RUBRIQUES - 1, Math.max(0, Math.floor(nombreSur(x.rubrique, 0)))),
-      texte: texteSur(x.texte, 500),
-      supprimeLe: nombreSur(x.supprimeLe, 0)
-    };
-    const ancien = parId.get(id);
-    if (!ancien || sup.supprimeLe >= ancien.supprimeLe) parId.set(id, sup);
-  });
-  return Array.from(parId.values()).sort((a, b) => b.supprimeLe - a.supprimeLe).slice(0, 1000);
-}
-function normaliserVoyage(brut) {
-  const b = (brut && typeof brut === 'object') ? brut : {};
-  const personnesBrutes = Array.isArray(b.personnes) ? b.personnes : [];
-  const personnes = [];
-  for (let pi = 0; pi < NB_PERSONNES; pi++) {
-    const pb = (personnesBrutes[pi] && typeof personnesBrutes[pi] === 'object') ? personnesBrutes[pi] : {};
-    const rubriquesBrutes = Array.isArray(pb.rubriques) ? pb.rubriques : [];
-    const rubriques = [];
-    for (let ri = 0; ri < NB_RUBRIQUES; ri++) {
-      const rb = (rubriquesBrutes[ri] && typeof rubriquesBrutes[ri] === 'object') ? rubriquesBrutes[ri] : {};
-      const itemsBruts = Array.isArray(rb.items) ? rb.items.slice(0, 500) : [];
-      const occurrences = {};
-      let items = itemsBruts.map((it, idx) => normaliserArticle(it, pi, ri, idx, occurrences));
-      if (items.length === 0) items = [articleVide(1000)];
-      rubriques.push({ titre: texteSur(rb.titre, 200), titreMaj: nombreSur(rb.titreMaj, 0), items: items });
-    }
-    personnes.push({ nom: texteSur(pb.nom, 200), nomMaj: nombreSur(pb.nomMaj, 0), rubriques: rubriques });
-  }
-  const voyage = {
-    id: texteSur(b.id, 120) || nouvelId('v'),
-    nom: texteSur(b.nom, 200) || 'Voyage',
-    nomMaj: nombreSur(b.nomMaj, 0),
-    personnes: personnes,
-    suppressions: normaliserSuppressions(b.suppressions),
-    activePerson: Math.min(NB_PERSONNES - 1, Math.max(0, Math.floor(nombreSur(b.activePerson, 0))))
-  };
-  if (nombreSur(b.fusionRecueLe, 0) > 0) voyage.fusionRecueLe = nombreSur(b.fusionRecueLe, 0);
-  if (nombreSur(b.fusionEnvoyeeLe, 0) > 0) voyage.fusionEnvoyeeLe = nombreSur(b.fusionEnvoyeeLe, 0);
-  return voyage;
-}
-function compterArticles(voyage) {
-  let n = 0;
-  voyage.personnes.forEach(p => p.rubriques.forEach(r => r.items.forEach(it => {
-    if (it.texte.trim() !== '') n++;
-  })));
-  return n;
-}
-// Nom / titre : un vide n'écrase jamais un texte ; sinon la modification la plus récente gagne.
-function fusionnerChampTexte(localVal, localMaj, recuVal, recuMaj) {
-  const lv = localVal || '', rv = recuVal || '';
-  const lm = nombreSur(localMaj, 0), rm = nombreSur(recuMaj, 0);
-  if (lv.trim() === '' && rv.trim() !== '') return { valeur: rv, maj: Math.max(lm, rm) };
-  if (rv.trim() === '' && lv.trim() !== '') return { valeur: lv, maj: Math.max(lm, rm) };
-  if (rm > lm) return { valeur: rv, maj: rm };
-  if (lm > rm) return { valeur: lv, maj: lm };
-  return { valeur: lv >= rv ? lv : rv, maj: lm };
-}
-function fusionnerArticle(local, recu) {
-  let texte, coche, ordre;
-  if (recu.texteMaj > local.texteMaj) texte = recu.texte;
-  else if (local.texteMaj > recu.texteMaj) texte = local.texte;
-  else texte = local.texte >= recu.texte ? local.texte : recu.texte;
-  if (recu.cocheMaj > local.cocheMaj) coche = recu.coche;
-  else if (local.cocheMaj > recu.cocheMaj) coche = local.coche;
-  else coche = local.coche || recu.coche;
-  if (recu.ordreMaj > local.ordreMaj) ordre = recu.ordre;
-  else if (local.ordreMaj > recu.ordreMaj) ordre = local.ordre;
-  else ordre = Math.min(local.ordre, recu.ordre);
-  const cree = [local.creeLe, recu.creeLe].filter(x => x > 0);
-  return {
-    id: local.id <= recu.id ? local.id : recu.id,
-    texte: texte,
-    texteMaj: Math.max(local.texteMaj, recu.texteMaj),
-    coche: coche,
-    cocheMaj: Math.max(local.cocheMaj, recu.cocheMaj),
-    ordre: ordre,
-    ordreMaj: Math.max(local.ordreMaj, recu.ordreMaj),
-    creeLe: cree.length ? Math.min.apply(null, cree) : 0,
-    rempli: true
-  };
-}
-// Un simple déplacement (ordreMaj) ne compte pas : il ne doit pas annuler une suppression.
-function derniereModificationArticle(it) {
-  return Math.max(it.texteMaj || 0, it.cocheMaj || 0, it.creeLe || 0);
-}
-// Fusionne le voyage reçu dans le voyage local, article par article.
-// Ne dépend ni du DOM ni du stockage : même résultat quel que soit le sens de l'échange.
-function fusionnerVoyages(localBrut, recuBrut) {
-  const local = normaliserVoyage(JSON.parse(JSON.stringify(localBrut)));
-  const recu = normaliserVoyage(JSON.parse(JSON.stringify(recuBrut)));
-  const stats = { ajouts: 0, doublons: 0, misesAJour: 0, suppressions: 0 };
-  const nomFusion = fusionnerChampTexte(local.nom, local.nomMaj, recu.nom, recu.nomMaj);
-  if (nomFusion.valeur !== local.nom) stats.misesAJour++;
-  const fusionne = {
-    id: local.id <= recu.id ? local.id : recu.id,
-    nom: nomFusion.valeur,
-    nomMaj: nomFusion.maj,
-    personnes: [],
-    suppressions: [],
-    activePerson: local.activePerson
-  };
-  if (local.fusionRecueLe) fusionne.fusionRecueLe = local.fusionRecueLe;
-  if (local.fusionEnvoyeeLe) fusionne.fusionEnvoyeeLe = local.fusionEnvoyeeLe;
-
-  // Une suppression vise d'abord un article précis (son id). Elle ne vaut aussi pour le
-  // même texte que si l'article visé est introuvable en face (saisi séparément des deux
-  // côtés) et si aucun autre article de même texte n'a été gardé par celui qui supprime.
-  function articlesDe(voyage, sup) {
-    return voyage.personnes[sup.personne].rubriques[sup.rubrique].items
-      .filter(it => it.texte.trim() !== '');
-  }
-  function preciser(sup, sien, autre) {
-    const cle = normaliserTexte(sup.texte);
-    const garde = articlesDe(sien, sup).some(it => it.id !== sup.id && normaliserTexte(it.texte) === cle);
-    const idConnu = articlesDe(sien, sup).concat(articlesDe(autre, sup)).some(it => it.id === sup.id);
-    // Plusieurs exemplaires en face : impossible de savoir lequel est visé, on les garde.
-    const plusieurs = articlesDe(autre, sup).filter(it => normaliserTexte(it.texte) === cle).length > 1;
-    return (garde || idConnu || plusieurs) ? Object.assign({}, sup, { texte: '' }) : sup;
-  }
-  const suppressions = new Map();
-  local.suppressions.map(s => preciser(s, local, recu))
-    .concat(recu.suppressions.map(s => preciser(s, recu, local))).forEach(sup => {
-      const ancien = suppressions.get(sup.id);
-      if (!ancien || sup.supprimeLe > ancien.supprimeLe ||
-          (sup.supprimeLe === ancien.supprimeLe && sup.texte < ancien.texte)) suppressions.set(sup.id, sup);
-    });
-  function visibleChange(a, b) {
-    return a.texte !== b.texte || a.coche !== b.coche || a.ordre !== b.ordre;
-  }
-
-  for (let pi = 0; pi < NB_PERSONNES; pi++) {
-    const pLocal = local.personnes[pi], pRecu = recu.personnes[pi];
-    const nomP = fusionnerChampTexte(pLocal.nom, pLocal.nomMaj, pRecu.nom, pRecu.nomMaj);
-    if (nomP.valeur !== pLocal.nom) stats.misesAJour++;
-    const personne = { nom: nomP.valeur, nomMaj: nomP.maj, rubriques: [] };
-    for (let ri = 0; ri < NB_RUBRIQUES; ri++) {
-      const rLocal = pLocal.rubriques[ri], rRecu = pRecu.rubriques[ri];
-      const titre = fusionnerChampTexte(rLocal.titre, rLocal.titreMaj, rRecu.titre, rRecu.titreMaj);
-      if (titre.valeur !== rLocal.titre) stats.misesAJour++;
-      const locaux = rLocal.items.filter(it => it.texte.trim() !== '');
-      const recus = rRecu.items.filter(it => it.texte.trim() !== '');
-
-      // 1. Suppressions visant un article précis.
-      const derniereModif = new Map();
-      locaux.concat(recus).forEach(it => {
-        derniereModif.set(it.id, Math.max(derniereModif.get(it.id) || 0, derniereModificationArticle(it)));
-      });
-      const retires = new Set();
-      derniereModif.forEach((modif, id) => {
-        const sup = suppressions.get(id);
-        if (!sup || sup.personne !== pi || sup.rubrique !== ri) return;
-        if (sup.supprimeLe >= modif) retires.add(id);
-        else suppressions.delete(id); // modifié après sa suppression : l'article revit
-      });
-      stats.suppressions += locaux.filter(it => retires.has(it.id)).length;
-
-      // 2. D'abord les articles de même id, ensuite seulement ceux de même texte.
-      const recusParId = new Map();
-      recus.forEach(it => { if (!retires.has(it.id)) recusParId.set(it.id, it); });
-      const resultat = []; // { it, local } : local = déjà présent sur cet iPhone
-      const locauxSeuls = [];
-      locaux.forEach(it => {
-        if (retires.has(it.id)) return;
-        const itRecu = recusParId.get(it.id);
-        if (!itRecu) { locauxSeuls.push(it); return; }
-        recusParId.delete(it.id);
-        const fusion = fusionnerArticle(it, itRecu);
-        if (visibleChange(fusion, it)) stats.misesAJour++;
-        resultat.push({ it: fusion, local: true });
-      });
-      recusParId.forEach(itRecu => {
-        const cle = normaliserTexte(itRecu.texte);
-        const i = locauxSeuls.findIndex(it => normaliserTexte(it.texte) === cle);
-        if (i === -1) { resultat.push({ it: itRecu, local: false }); return; }
-        const itLocal = locauxSeuls.splice(i, 1)[0];
-        const fusion = fusionnerArticle(itLocal, itRecu);
-        stats.doublons++;
-        if (visibleChange(fusion, itLocal)) stats.misesAJour++;
-        resultat.push({ it: fusion, local: true });
-      });
-      locauxSeuls.forEach(it => resultat.push({ it: it, local: true }));
-
-      // 3. Suppressions valant pour le texte (article saisi séparément des deux côtés).
-      let items = resultat.filter(x => {
-        const cle = normaliserTexte(x.it.texte);
-        let supprime = false;
-        suppressions.forEach(sup => {
-          if (sup.personne === pi && sup.rubrique === ri && sup.texte.trim() !== '' &&
-              normaliserTexte(sup.texte) === cle &&
-              sup.supprimeLe >= derniereModificationArticle(x.it)) supprime = true;
-        });
-        if (supprime) { if (x.local) stats.suppressions++; return false; }
-        if (!x.local) stats.ajouts++;
-        return true;
-      }).map(x => x.it);
-      items.sort((a, b) => (a.ordre - b.ordre) || (a.creeLe - b.creeLe) || (a.id < b.id ? -1 : 1));
-      if (items.length === 0) items = [articleVide(1000)];
-      personne.rubriques.push({ titre: titre.valeur, titreMaj: titre.maj, items: items });
-    }
-    fusionne.personnes.push(personne);
-  }
-  fusionne.suppressions = Array.from(suppressions.values())
-    .sort((a, b) => b.supprimeLe - a.supprimeLe).slice(0, 1000);
-  return { voyage: fusionne, stats: stats };
-}
-// === FIN FUSION PURE ===
-
-let dernierHorodatage = 0;
-function maintenant() {
-  dernierHorodatage = Math.max(Date.now(), dernierHorodatage + 1);
-  return dernierHorodatage;
-}
-
-function emptyVoyage(nom) {
-  const personnes = [];
-  for (let i = 0; i < NB_PERSONNES; i++) {
-    const rubriques = [];
-    for (let j = 0; j < NB_RUBRIQUES; j++) {
-      rubriques.push({ titre: '', titreMaj: 0, items: [articleVide(1000)] });
-    }
-    personnes.push({ nom: '', nomMaj: 0, rubriques });
-  }
-  return { id: nouvelId('v'), nom: nom || 'Voyage 1', nomMaj: maintenant(),
-           personnes, suppressions: [], activePerson: 0 };
-}
-
-function defaultData() {
-  return { voyages: [emptyVoyage('Voyage 1')], activeVoyageId: null,
-           deviceId: nouvelId('iphone'), voyagesSupprimes: [] };
-}
-
-function normaliserData(brut) {
-  const b = (brut && typeof brut === 'object') ? brut : {};
-  let voyages = Array.isArray(b.voyages) ? b.voyages.slice(0, MAX_VOYAGES).map(normaliserVoyage) : [];
-  if (voyages.length === 0) voyages = [emptyVoyage('Voyage 1')];
-  const voyagesSupprimes = [];
-  if (Array.isArray(b.voyagesSupprimes)) {
-    b.voyagesSupprimes.slice(0, 200).forEach(x => {
-      if (x && typeof x === 'object' && texteSur(x.id, 120)) {
-        voyagesSupprimes.push({ id: texteSur(x.id, 120), nom: texteSur(x.nom, 200),
-                                supprimeLe: nombreSur(x.supprimeLe, 0) });
-      }
-    });
-  }
-  const d = {
-    voyages: voyages,
-    activeVoyageId: texteSur(b.activeVoyageId, 120) || null,
-    deviceId: texteSur(b.deviceId, 120) || nouvelId('iphone'),
-    voyagesSupprimes: voyagesSupprimes
-  };
-  if (!d.activeVoyageId || !d.voyages.find(v => v.id === d.activeVoyageId)) {
-    d.activeVoyageId = d.voyages[0].id;
-  }
-  return d;
-}
-
-let data;
-try {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  data = raw ? normaliserData(JSON.parse(raw)) : normaliserData(defaultData());
-} catch(e) {
-  // Données illisibles : on garde une copie de secours avant de repartir à vide.
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) localStorage.setItem(STORAGE_KEY + '_illisible_' + Date.now(), raw);
-  } catch(e2) {}
-  data = normaliserData(defaultData());
-}
-
-function save() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
-  catch(e) { alert("Impossible d'enregistrer sur cet iPhone (stockage plein ?)."); }
-}
-save(); // persiste la migration v1.7 -> v1.8 (identifiants des articles)
-
-function currentVoyage() {
-  return data.voyages.find(v => v.id === data.activeVoyageId) || data.voyages[0];
-}
-
-function renderVoyageSelect() {
-  const sel = document.getElementById('voyageSelect');
-  sel.innerHTML = '';
-  data.voyages.forEach((v, idx) => {
-    const opt = document.createElement('option');
-    opt.value = v.id;
-    opt.textContent = (v.nom || `Voyage ${idx+1}`);
-    if (v.id === data.activeVoyageId) opt.selected = true;
-    sel.appendChild(opt);
-  });
-  sel.onchange = (e) => {
-    data.activeVoyageId = e.target.value;
-    save();
-    renderAll();
-  };
-
-  document.getElementById('addVoyageBtn').disabled = (data.voyages.length >= MAX_VOYAGES);
-  document.getElementById('dupVoyageBtn').disabled = (data.voyages.length >= MAX_VOYAGES);
-  document.getElementById('delVoyageBtn').disabled = (data.voyages.length <= 1);
-
-  document.getElementById('voyageLabel').textContent =
-    `Voyage en cours (${data.voyages.length}/${MAX_VOYAGES})`;
-}
-
-function addVoyage() {
-  if (data.voyages.length >= MAX_VOYAGES) {
-    document.getElementById('modalLimit').classList.add('show');
-    return;
-  }
-  const n = data.voyages.length + 1;
-  const nv = emptyVoyage(`Voyage ${n}`);
-  data.voyages.push(nv);
-  data.activeVoyageId = nv.id;
-  save();
-  renderAll();
-}
-
-function duplicateVoyage() {
-  if (data.voyages.length >= MAX_VOYAGES) {
-    document.getElementById('modalLimit').classList.add('show');
-    return;
-  }
-  const src = currentVoyage();
-  const t = maintenant();
-  const copy = JSON.parse(JSON.stringify(src));
-  copy.id = nouvelId('v');
-  copy.nom = (src.nom || 'Voyage') + ' (copie)';
-  copy.nomMaj = t;
-  copy.activePerson = 0;
-  copy.suppressions = [];
-  delete copy.fusionRecueLe;
-  delete copy.fusionEnvoyeeLe;
-  copy.personnes.forEach(p => {
-    p.nomMaj = t;
-    p.rubriques.forEach(r => {
-      r.titreMaj = t;
-      const gardes = r.items.filter(it => it.texte.trim() !== '');
-      r.items = gardes.length ? gardes.map(it => ({
-        id: nouvelId('a'), texte: it.texte, texteMaj: t, coche: false, cocheMaj: t,
-        ordre: it.ordre, ordreMaj: t, creeLe: t, rempli: true
-      })) : [articleVide(1000)];
-    });
-  });
-  data.voyages.push(copy);
-  data.activeVoyageId = copy.id;
-  save();
-  renderAll();
-  setTimeout(() => askRenameVoyage(), 100);
-}
-
-function askRenameVoyage() {
-  const v = currentVoyage();
-  const input = document.getElementById('renameInput');
-  input.value = v.nom || '';
-  document.getElementById('modalRename').classList.add('show');
-  setTimeout(() => { input.focus(); input.select(); }, 50);
-}
-function confirmRename() {
-  const v = currentVoyage();
-  const val = document.getElementById('renameInput').value.trim();
-  v.nom = val || v.nom || 'Voyage';
-  v.nomMaj = maintenant();
-  save();
-  closeModal('modalRename');
-  renderVoyageSelect();
-}
-
-function askDeleteVoyage() {
-  if (data.voyages.length <= 1) return;
-  const v = currentVoyage();
-  document.getElementById('delVoyageName').textContent = v.nom || 'sans nom';
-  document.getElementById('modalDeleteVoyage').classList.add('show');
-}
-function confirmDeleteVoyage() {
-  const idx = data.voyages.findIndex(v => v.id === data.activeVoyageId);
-  if (idx === -1) return;
-  const supprime = data.voyages[idx];
-  data.voyagesSupprimes = (data.voyagesSupprimes || [])
-    .filter(x => x.id !== supprime.id)
-    .concat([{ id: supprime.id, nom: supprime.nom || '', supprimeLe: maintenant() }]);
-  data.voyages.splice(idx, 1);
-  const newIdx = Math.max(0, idx - 1);
-  data.activeVoyageId = data.voyages[newIdx].id;
-  save();
-  closeModal('modalDeleteVoyage');
-  renderAll();
-}
-
-function renderTabs() {
-  const v = currentVoyage();
-  const c = document.getElementById('tabs');
-  c.innerHTML = '';
-  v.personnes.forEach((p, i) => {
-    const btn = document.createElement('button');
-    btn.className = 'tab' + (i === v.activePerson ? ' active' : '');
-    const label = p.nom.trim() || `Pers. ${i+1}`;
-    btn.innerHTML = `<span class="num">P${i+1}</span>${escapeHtml(label)}`;
-    btn.onclick = () => { v.activePerson = i; save(); renderAll(); };
-    c.appendChild(btn);
-  });
-}
-
-function renderPanel() {
-  const v = currentVoyage();
-  const panel = document.getElementById('personPanel');
-  panel.innerHTML = '';
-  const p = v.personnes[v.activePerson];
-
-  const nameWrap = document.createElement('div');
-  nameWrap.className = 'person-name-wrap';
-  nameWrap.innerHTML = `
-    <label>Personne ${v.activePerson + 1} — Nom</label>
-    <input class="person-name-input" type="text" placeholder="Saisir le nom..." value="${escapeAttr(p.nom)}" />
-  `;
-  nameWrap.querySelector('input').addEventListener('input', e => {
-    p.nom = e.target.value;
-    p.nomMaj = maintenant();
-    save();
-    renderTabs();
-  });
-  panel.appendChild(nameWrap);
-
-  p.rubriques.forEach((r, ri) => {
-    const div = document.createElement('div');
-    div.className = 'rubrique';
-    div.innerHTML = `
-      <div class="rubrique-header">
-        <input class="rubrique-title-input" type="text" placeholder="Rubrique ${ri+1} (ex: Vêtements)" value="${escapeAttr(r.titre)}" />
+  <main>
+    <!-- Décoder -->
+    <section id="tab-decoder" class="tab">
+      <div id="retour" class="retour" hidden><button id="btnRetour">← Retour au briefing</button></div>
+      <label for="saisie" class="aide">Tapez un code (QRRCA) ou collez le NOTAM entier copié depuis SOFIA</label>
+      <div class="champ">
+        <textarea id="saisie" rows="1" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                  placeholder="QRRCA"></textarea>
+        <button id="effacer" aria-label="Effacer">✕</button>
       </div>
-      <div class="items" data-rub="${ri}"></div>
-    `;
-    div.querySelector('.rubrique-title-input').addEventListener('input', e => {
-      r.titre = e.target.value;
-      r.titreMaj = maintenant();
-      save();
-    });
+      <div class="actions">
+        <button id="coller">📋 Coller</button>
+      </div>
+      <div class="exemples" id="exemples"></div>
+      <div id="resultat"></div>
+    </section>
 
-    const itemsBox = div.querySelector('.items');
-    itemsTries(r).forEach(it => {
-      itemsBox.appendChild(buildItemRow(ri, it));
-    });
+    <!-- Trier un briefing -->
+    <section id="tab-trier" class="tab actif">
+      <div class="vol-carte">
+      <button id="tColler" class="gros-coller"><svg class="ico"><use href="#i-brief"/></svg>Coller le briefing SOFIA</button>
+      <div id="tColle" class="colle-resume" hidden><svg class="ico"><use href="#i-coche"/></svg><span id="tColleTxt">Briefing collé</span><button id="tVoirTexte" class="lien-petit-btn">Voir le texte</button><button id="tEffacer2" class="effacer-petit" aria-label="Effacer le briefing">✕</button></div>
+      <div class="champ" id="tChamp">
+        <textarea id="tTexte" class="long gros-texte" spellcheck="false" placeholder="Sur PC : Ctrl+V ici"></textarea>
+        <button id="tEffacer" class="effacer" aria-label="Effacer">✕</button>
+      </div>
+      <div class="vol-titre">Votre vol<button id="tMaintenant" class="lien-petit-btn"><svg class="ico"><use href="#i-horloge"/></svg>Départ maintenant</button></div>
+      <div class="reglages">
+        <label>Départ (heure de Paris)<input id="tDep" type="datetime-local"></label>
+        <label>Durée
+          <select id="tDur">
+            <option value="30">30 min</option><option value="60">1 h</option><option value="90">1 h 30</option>
+            <option value="120" selected>2 h</option><option value="180">3 h</option><option value="240">4 h</option>
+            <option value="360">6 h</option><option value="600">10 h</option>
+          </select>
+        </label>
+        <label>Altitude max (ft)<input id="tAlt" type="number" inputmode="numeric" step="500" min="500" value="4500"></label>
+        <label class="couloir-notam"><span class="cn-titre"><svg class="ico"><use href="#i-route"/></svg>Couloir NOTAM</span><small>Ne garde à lire que les NOTAM proches de votre route. Le RTBA reste lu dans tout le briefing.</small>
+          <select id="tCouloir">
+            <option value="0">celui du briefing SOFIA</option>
+            <option value="2">2 NM de chaque côté</option><option value="3">3 NM de chaque côté</option>
+            <option value="5">5 NM de chaque côté</option><option value="10">10 NM de chaque côté</option>
+          </select>
+        </label>
+      </div>
+      </div>
 
-    const addBtn = document.createElement('button');
-    addBtn.className = 'add-item-btn';
-    addBtn.textContent = '+ Ajouter un article';
-    addBtn.onclick = () => {
-      const maxOrdre = r.items.reduce((m, it) => Math.max(m, it.ordre || 0), 0);
-      r.items.push(articleVide(maxOrdre + 1000));
-      save();
-      renderPanel();
-      updateProgress();
-      // renderPanel() a reconstruit la page : chercher le champ dans la nouvelle rubrique
-      const inputs = panel.querySelectorAll('.items[data-rub="' + ri + '"] .item-input');
-      if (inputs.length) inputs[inputs.length - 1].focus();
-    };
-    itemsBox.appendChild(addBtn);
+      <div id="supNotif"></div>
+      <div id="tResultat"></div>
+    </section>
 
-    panel.appendChild(div);
-  });
-}
+    <!-- Chercher -->
+    <section id="tab-chercher" class="tab">
+      <label for="mot" class="aide">Cherchez un mot (voltige, piste, zone, fermé…) pour trouver le code</label>
+      <div class="champ">
+        <input id="mot" type="search" autocomplete="off" spellcheck="false" placeholder="voltige">
+      </div>
+      <div id="resultatsMot"></div>
+    </section>
 
-function itemsTries(r) {
-  return r.items.slice().sort((a, b) => (a.ordre - b.ordre) || (a.creeLe - b.creeLe) || (a.id < b.id ? -1 : 1));
-}
+    <!-- Carte -->
+    <section id="tab-carte" class="tab">
+      <div class="seg seg-niveau1" id="niveau1">
+        <button data-niveau="ofm"><svg class="ico"><use href="#i-globe"/></svg>Cartes numériques</button>
+        <button data-niveau="capture"><svg class="ico"><use href="#i-image"/></svg>Cartes image</button>
+      </div>
+      <div class="bascule ancien">
+        <button id="modeOfm" class="actif">🗺 Carte numérique</button>
+        <button id="modeCapture">🖼 Ma capture</button>
+      </div>
+      <div id="fondBascule" class="bascule petite fond-bascule ancien">
+        <button id="fondOfm" class="actif">🌍 OFM</button>
+        <button id="fondBossy">🗺 Bossy</button>
+        <button id="fond250">250k</button>
+      </div>
+      <div id="rtbaCarte" class="rtba-carte-off" hidden></div>
+      <div id="azbaImport" class="azba-import" hidden>
+        <b>Coller le NOTAM RTBA séparé</b>
+        <p>Gardez votre briefing de route en couloir étroit. Sur SOFIA, faites une requête large (FIR ou grand couloir) pour le jour du vol, copiez la page, collez-la ici : l'appli n'en garde que les créneaux RTBA, <b>aucun NOTAM ne s'ajoute à votre liste</b>. Vous pouvez aussi coller le seul NOTAM « ZONES AIRFORCE RTBA ACT ».</p>
+        <textarea id="azbaTexte" rows="6" spellcheck="false" placeholder="Collez ici la copie SOFIA ou le NOTAM RTBA…"></textarea>
+        <div class="zone-actions">
+          <button id="azbaColler">📋 Coller</button>
+          <button id="azbaValider" class="principal">✓ Récupérer l'AZBA</button>
+          <button id="azbaAnnuler">Annuler</button>
+        </div>
+      </div>
+      <div id="ofmBloc">
+        <div class="capture-barre sous-barre" id="sousNum">
+          <div class="seg"><button data-fondnum="ofm">OFM</button><button data-fondnum="bossy">Bossy</button><button data-fondnum="c250">250k</button></div>
+          <button id="nCouches" class="c-outil c-couches" aria-label="Couches"><svg class="ico"><use href="#i-couches"/></svg></button>
+        </div>
+        <div class="route-actions ancien">
+          <button id="routeModifier" hidden>✎ Modifier la route</button>
+          <label class="route-fichier" for="routeFichier">📂 Importer SkyDemon</label>
+          <input id="routeFichier" type="file" hidden>
+          <input id="zonesFichier" type="file" hidden>
+        </div>
+        <div class="route-ligne" hidden>
+          <input id="ofmRoute" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Tapez la route : LFGY LFSN">
+          <button id="ofmRouteOk">Tracer</button>
+        </div>
 
-function memoriserSuppression(v, pi, ri, it) {
-  if (it.texte.trim() === '' && !it.rempli) return;
-  // S'il reste un autre article de même texte, seule cette ligne précise est visée.
-  const cle = normaliserTexte(it.texte);
-  const resteUnMeme = v.personnes[pi].rubriques[ri].items
-    .some(x => x.id !== it.id && normaliserTexte(x.texte) === cle);
-  v.suppressions = normaliserSuppressions((v.suppressions || []).concat([{
-    id: it.id, personne: pi, rubrique: ri,
-    texte: resteUnMeme ? '' : it.texte, supprimeLe: maintenant()
-  }]));
-}
+        <input id="bossyFichier" type="file" hidden>
+        <input id="c250Fichier" type="file" hidden>
+        <div id="ofmMap" class="ofm-map"></div>
+        <div id="profilVol" class="profil" hidden></div>
+        <div class="route-barre"><svg class="ico"><use href="#i-route"/></svg><div id="ofmRouteInfo" class="route-info"></div><button id="routeCrayon" aria-label="Modifier la route"><svg class="ico"><use href="#i-crayon"/></svg></button></div>
+        <p id="fondEdition" class="note" hidden>Carte Bossy enregistrée sur cet appareil · <label class="lien" for="bossyFichier">charger une autre édition</label></p>
+        <button id="ofmQuitter" class="ofm-quitter">✕ Quitter</button>
+        <p class="note note-ofm">Fond OFM : cycle AIRAC en cours, connexion requise · touchez un numéro pour le détail.</p>
+      </div>
+      <div id="captureBloc" hidden>
+      <div class="capture-barre">
+        <div class="seg seg-slot">
+          <button id="slotAzba" class="actif">Capture AZBA</button>
+          <button id="slotBossy">Autre carte</button>
+        </div>
+        <button id="cCouches" class="c-outil c-couches" aria-label="Couches"><svg class="ico"><use href="#i-couches"/></svg></button>
+      </div>
+      <div class="actions actions-carte">
+        <label class="c-outil" for="cImage"><svg class="ico"><use href="#i-image"/></svg>Image</label>
+        <input id="cImage" type="file" accept="image/*" hidden>
+        <button id="cRecaler" class="c-outil" hidden><svg class="ico"><use href="#i-cible"/></svg>Recaler</button>
+        <button id="cPartager" class="c-outil" hidden><svg class="ico"><use href="#i-partager"/></svg>Partager</button>
+        <button id="cCercles" class="ancien" hidden>◯ Cercles</button>
+      </div>
+      <p class="note bossy-charger">Vous avez la CartaBossy en fichier <b>.kmz</b> ? <label class="lien" for="bossyFichier">Chargez-la ici</label> : elle s'affichera dans <b>Cartes numériques → Bossy</b>, sans capture ni calage.</p>
+      <div id="cEtape"></div>
+      <div id="cZone" class="carte-zone" hidden>
+        <img id="cImg" alt="Capture de carte">
+        <svg id="cSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      </div>
+      <div id="cInfo"></div>
+      <details id="zonesBloc" class="zones-bloc">
+        <summary><svg class="ico i-zone"><use href="#i-zone"/></svg><span class="zs-t">Mes zones<small id="zonesNoms"></small></span><span id="zonesNb"></span><svg class="ico chev"><use href="#i-chev"/></svg></summary>
+        <div id="zonesPanneau"></div>
+      </details>
+      <div id="cListe"></div>
+    </section>
 
-function buildItemRow(ri, it) {
-  const v = currentVoyage();
-  const pi = v.activePerson;
-  const p = v.personnes[pi];
-  const row = document.createElement('div');
-  row.className = 'item-row';
-  row.dataset.itemId = it.id;
+    <!-- Lexique -->
+    <section id="tab-lexique" class="tab">
+      <label for="abrev" class="aide">Abréviation (PPR, RDL, HJ…) ou mot en français (soleil, piste…)</label>
+      <div class="champ">
+        <input id="abrev" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PPR">
+      </div>
+      <div id="resultatsLex"></div>
+    </section>
 
-  const check = document.createElement('button');
-  check.className = 'check-btn' + (it.coche ? ' checked' : '');
-  check.textContent = '✓';
-  check.onclick = () => {
-    it.coche = !it.coche;
-    it.cocheMaj = maintenant();
-    save();
-    renderPanel();
-    updateProgress();
-  };
+    <!-- Liste -->
+    <section id="tab-liste" class="tab">
+      <div id="liste"></div>
+    </section>
+  </main>
 
-  const input = document.createElement('input');
-  input.className = 'item-input' + (it.coche ? ' checked' : '');
-  input.type = 'text';
-  input.placeholder = 'Article...';
-  input.value = it.texte;
-  input.addEventListener('input', e => {
-    it.texte = e.target.value;
-    it.texteMaj = maintenant();
-    if (it.texte.trim() !== '') it.rempli = true;
-    save();
-    updateProgress();
-  });
-  input.addEventListener('blur', () => {
-    // Article effacé à la main : suppression mémorisée pour la fusion.
-    if (it.texte.trim() === '' && it.rempli) {
-      memoriserSuppression(v, pi, ri, it);
-      const r = p.rubriques[ri];
-      r.items = r.items.filter(x => x.id !== it.id);
-      if (r.items.length === 0) r.items.push(articleVide(1000));
-      save();
-      renderPanel();
-      updateProgress();
-    }
-  });
+  <div id="couches" class="feuille" hidden>
+    <div class="feuille-voile"></div>
+    <div class="feuille-corps"><div class="poignee"></div><div id="couchesContenu"></div></div>
+  </div>
 
-  const del = document.createElement('button');
-  del.className = 'delete-item-btn';
-  del.textContent = '✕';
-  del.onclick = () => {
-    memoriserSuppression(v, pi, ri, it);
-    const r = p.rubriques[ri];
-    r.items = r.items.filter(x => x.id !== it.id);
-    if (r.items.length === 0) r.items.push(articleVide(1000));
-    save();
-    renderPanel();
-    updateProgress();
-  };
+  <footer>
+    <span id="version"></span>
+    <span class="mention">Aide au décodage — ne remplace pas la lecture du NOTAM complet.</span>
+  </footer>
 
-  const handle = document.createElement('button');
-  handle.className = 'drag-handle';
-  handle.innerHTML = '≡';
-  handle.title = 'Maintenir pour déplacer';
-  handle.dataset.rub = ri;
-  handle.dataset.itemId = it.id;
-  attachDragHandlers(handle, row, ri, it.id);
-
-  row.appendChild(handle);
-  row.appendChild(check);
-  row.appendChild(input);
-  row.appendChild(del);
-  return row;
-}
-
-// === Drag and drop tactile pour réordonner les articles ===
-let dragState = null;
-
-function attachDragHandlers(handle, row, ri, itemId) {
-  const start = (clientX, clientY, e) => {
-    if (e) e.preventDefault();
-    const v = currentVoyage();
-    const p = v.personnes[v.activePerson];
-    dragState = {
-      ri: ri,
-      itemId: itemId,
-      row: row,
-      startY: clientY,
-      currentY: clientY,
-      itemsContainer: row.parentElement,
-      allRows: Array.from(row.parentElement.querySelectorAll('.item-row'))
-    };
-    row.classList.add('dragging');
-    document.body.style.overflow = 'hidden';
-  };
-
-  const move = (clientX, clientY, e) => {
-    if (!dragState) return;
-    if (e) e.preventDefault();
-    dragState.currentY = clientY;
-
-    // Effacer les indicateurs précédents
-    dragState.allRows.forEach(r => {
-      r.classList.remove('drop-target-above');
-      r.classList.remove('drop-target-below');
-    });
-
-    // Trouver la ligne cible sous le doigt
-    const targetRow = getRowAtY(clientY);
-    if (targetRow && targetRow !== dragState.row) {
-      const rect = targetRow.getBoundingClientRect();
-      const middleY = rect.top + rect.height / 2;
-      if (clientY < middleY) {
-        targetRow.classList.add('drop-target-above');
-      } else {
-        targetRow.classList.add('drop-target-below');
-      }
-    }
-  };
-
-  const end = () => {
-    if (!dragState) return;
-    const v = currentVoyage();
-    const p = v.personnes[v.activePerson];
-    const r = p.rubriques[dragState.ri];
-    const tries = itemsTries(r);
-    const fromIdx = tries.findIndex(it => it.id === dragState.itemId);
-    const targetRow = getRowAtY(dragState.currentY);
-    if (targetRow && targetRow !== dragState.row && fromIdx !== -1) {
-      const targetIdx = dragState.allRows.indexOf(targetRow);
-      const rect = targetRow.getBoundingClientRect();
-      const middleY = rect.top + rect.height / 2;
-      const insertBefore = dragState.currentY < middleY;
-      let newIdx = insertBefore ? targetIdx : targetIdx + 1;
-      const moved = tries.splice(fromIdx, 1)[0];
-      if (fromIdx < newIdx) newIdx--;
-      tries.splice(newIdx, 0, moved);
-      const t = maintenant();
-      tries.forEach((it, i) => {
-        const nouvelOrdre = (i + 1) * 1000;
-        if (it.ordre !== nouvelOrdre) { it.ordre = nouvelOrdre; it.ordreMaj = t; }
-      });
-      r.items = tries;
-      save();
-      renderPanel();
-      updateProgress();
-    } else {
-      dragState.allRows.forEach(r2 => {
-        r2.classList.remove('drop-target-above');
-        r2.classList.remove('drop-target-below');
-      });
-      dragState.row.classList.remove('dragging');
-    }
-    document.body.style.overflow = '';
-    dragState = null;
-  };
-
-  function getRowAtY(y) {
-    if (!dragState) return null;
-    for (const r of dragState.allRows) {
-      const rect = r.getBoundingClientRect();
-      if (y >= rect.top && y <= rect.bottom) return r;
-    }
-    return null;
-  }
-
-  // Événements tactiles (iPhone)
-  handle.addEventListener('touchstart', (e) => {
-    const t = e.touches[0];
-    start(t.clientX, t.clientY, e);
-  }, { passive: false });
-
-  handle.addEventListener('touchmove', (e) => {
-    if (!dragState) return;
-    const t = e.touches[0];
-    move(t.clientX, t.clientY, e);
-  }, { passive: false });
-
-  handle.addEventListener('touchend', (e) => {
-    end();
-  });
-
-  handle.addEventListener('touchcancel', (e) => {
-    end();
-  });
-
-  // Événements souris (pour tests sur PC)
-  handle.addEventListener('mousedown', (e) => {
-    start(e.clientX, e.clientY, e);
-    const moveH = (ev) => move(ev.clientX, ev.clientY, ev);
-    const upH = () => {
-      end();
-      document.removeEventListener('mousemove', moveH);
-      document.removeEventListener('mouseup', upH);
-    };
-    document.addEventListener('mousemove', moveH);
-    document.addEventListener('mouseup', upH);
-  });
-}
-
-function updateProgress() {
-  const v = currentVoyage();
-  const p = v.personnes[v.activePerson];
-  let total = 0, done = 0;
-  p.rubriques.forEach(r => {
-    r.items.forEach(it => {
-      if (it.texte.trim() !== '') {
-        total++;
-        if (it.coche) done++;
-      }
-    });
-  });
-  const pct = total === 0 ? 0 : Math.round(100 * done / total);
-  document.getElementById('progressFill').style.width = pct + '%';
-  document.getElementById('progressCount').textContent = `${done} / ${total}`;
-  const personLabel = (p.nom.trim() || `Personne ${v.activePerson+1}`);
-  document.getElementById('progressLabel').textContent = personLabel;
-}
-
-function renderAll() {
-  renderVoyageSelect();
-  renderTabs();
-  renderPanel();
-  updateProgress();
-  renderFusionStatus();
-}
-
-function closeModal(id) { document.getElementById(id).classList.remove('show'); }
-function askResetAll() { document.getElementById('modalResetAll').classList.add('show'); }
-function doResetAll() {
-  const deviceId = data.deviceId;
-  const tombes = (data.voyagesSupprimes || []).concat(
-    data.voyages.map(v => ({ id: v.id, nom: v.nom || '', supprimeLe: maintenant() })));
-  data = defaultData();
-  data.deviceId = deviceId;
-  data.voyagesSupprimes = tombes;
-  data.activeVoyageId = data.voyages[0].id;
-  try { localStorage.removeItem(BACKUP_FUSION_KEY); } catch(e) {}
-  save();
-  closeModal('modalResetAll');
-  renderAll();
-}
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-function escapeAttr(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
-
-// ========================================================================
-// FUSION PAR ENVOI (AirDrop / iMessage) — infos uniquement sur les 2 iPhones
-// ========================================================================
-let fusionEnAttente = null;
-
-function formatDateHeure(ts) {
-  if (!ts) return '';
-  return new Date(ts).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit',
-    hour: '2-digit', minute: '2-digit' });
-}
-function renderFusionStatus() {
-  const v = currentVoyage();
-  const el = document.getElementById('fusionStatus');
-  const morceaux = [];
-  if (v.fusionRecueLe) morceaux.push('Dernière fusion reçue : ' + formatDateHeure(v.fusionRecueLe));
-  if (v.fusionEnvoyeeLe) morceaux.push('Dernier envoi : ' + formatDateHeure(v.fusionEnvoyeeLe));
-  el.textContent = morceaux.join(' • ');
-  let backup = null;
-  try { backup = localStorage.getItem(BACKUP_FUSION_KEY); } catch(e) {}
-  document.getElementById('fusionUndoBtn').classList.toggle('show', !!backup);
-}
-
-// Articles effacés à la main mais pas encore sortis du champ : suppression mémorisée.
-function preparerSuppressions(v) {
-  let change = false;
-  v.personnes.forEach((p, pi) => p.rubriques.forEach((r, ri) => {
-    const avant = r.items.length;
-    r.items = r.items.filter(it => {
-      if (it.texte.trim() === '' && it.rempli) {
-        memoriserSuppression(v, pi, ri, it);
-        change = true;
-        return false;
-      }
-      return true;
-    });
-    if (r.items.length === 0) r.items.push(articleVide(1000));
-    if (r.items.length !== avant) change = true;
-  }));
-  return change;
-}
-
-function voyagePourExport(v) {
-  const copie = JSON.parse(JSON.stringify(v));
-  delete copie.activePerson;
-  delete copie.fusionRecueLe;
-  delete copie.fusionEnvoyeeLe;
-  copie.personnes.forEach(p => p.rubriques.forEach(r => {
-    r.items = r.items.filter(it => it.texte.trim() !== '');
-  }));
-  return copie;
-}
-
-function envoyerFusion() {
-  const v = currentVoyage();
-  if (preparerSuppressions(v)) { save(); renderAll(); }
-  const payload = {
-    format: 'checklist-voyage-fusion',
-    version: 1,
-    appVersion: APP_VERSION,
-    exporteLe: Date.now(),
-    appareil: data.deviceId,
-    voyage: voyagePourExport(v)
-  };
-  const texte = JSON.stringify(payload);
-  const slug = normaliserTexte(v.nom).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'voyage';
-  const nomFichier = 'voyage-duo-' + slug + '-' +
-    new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.json';
-  const fichier = new File([texte], nomFichier, { type: 'application/json' });
-  const marquerEnvoye = () => {
-    v.fusionEnvoyeeLe = Date.now();
-    save();
-    renderFusionStatus();
-  };
-  const telecharger = () => {
-    const url = URL.createObjectURL(new Blob([texte], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = nomFichier;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-    marquerEnvoye();
-    alert('Fichier de fusion enregistré. Envoie-le à l\'autre iPhone (AirDrop ou iMessage), puis l\'autre personne touche « Recevoir une fusion » et choisit ce fichier.');
-  };
-  if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [fichier] }))) {
-    navigator.share({ files: [fichier] }).then(marquerEnvoye).catch(err => {
-      if (err && err.name === 'AbortError') return; // envoi annulé par l'utilisateur
-      telecharger();
-    });
-  } else {
-    telecharger();
-  }
-}
-
-function recevoirFusion() {
-  document.getElementById('fusionFileInput').click();
-}
-
-document.getElementById('fusionFileInput').addEventListener('change', function() {
-  const fichier = this.files && this.files[0];
-  this.value = '';
-  if (!fichier) return;
-  if (fichier.size > 2 * 1024 * 1024) {
-    alert('Ce fichier est trop gros pour une fusion Voyage Duo.');
-    return;
-  }
-  const lireFichier = fichier.text ? fichier.text() : new Promise((resolve, reject) => {
-    const lecteur = new FileReader();
-    lecteur.onload = () => resolve(lecteur.result);
-    lecteur.onerror = reject;
-    lecteur.readAsText(fichier);
-  });
-  lireFichier.then(texte => {
-    let payload;
-    try { payload = JSON.parse(texte); }
-    catch(e) { alert('Ce fichier n\'est pas un fichier de fusion lisible.'); return; }
-    if (!payload || payload.format !== 'checklist-voyage-fusion' ||
-        payload.version !== 1 || !payload.voyage || typeof payload.voyage !== 'object') {
-      alert('Ce fichier n\'est pas un fichier de fusion Voyage Duo.');
-      return;
-    }
-    const recu = normaliserVoyage(payload.voyage);
-    if (compterArticles(recu) > 5000) {
-      alert('Ce fichier contient trop d\'articles.');
-      return;
-    }
-    proposerFusion(recu, payload);
-  }).catch(() => alert('Impossible de lire ce fichier.'));
-});
-
-function texteStats(stats) {
-  const morceaux = [];
-  if (stats.ajouts) morceaux.push('<strong>' + stats.ajouts + '</strong> article(s) ajouté(s)');
-  if (stats.misesAJour) morceaux.push('<strong>' + stats.misesAJour + '</strong> mise(s) à jour');
-  if (stats.doublons) morceaux.push('<strong>' + stats.doublons + '</strong> doublon(s) évité(s)');
-  if (stats.suppressions) morceaux.push('<strong>' + stats.suppressions + '</strong> suppression(s) prise(s) en compte');
-  return morceaux.length ? morceaux.join(', ') + '.' : 'aucun changement sur cet iPhone.';
-}
-
-function proposerFusion(recu, payload) {
-  const connu = data.voyages.find(v => v.id === recu.id);
-  const supprimeIci = (data.voyagesSupprimes || []).find(x => x.id === recu.id);
-  const courant = currentVoyage();
-  fusionEnAttente = { recu: recu, connuId: connu ? connu.id : null, cibleId: null };
-  const titre = document.getElementById('fusionModalTitle');
-  const details = document.getElementById('fusionModalDetails');
-  const boutons = document.getElementById('fusionModalButtons');
-  boutons.innerHTML = '';
-  const ajouterBouton = (texte, classe, action) => {
-    const b = document.createElement('button');
-    b.textContent = texte;
-    b.className = classe;
-    b.onclick = action;
-    boutons.appendChild(b);
-  };
-  const dateEnvoi = payload.exporteLe ? ' envoyé le ' + formatDateHeure(payload.exporteLe) : '';
-  if (connu) {
-    const resultat = fusionnerVoyages(connu, recu);
-    fusionEnAttente.resultat = resultat;
-    titre.textContent = 'Fusionner « ' + recu.nom + ' » ?';
-    details.innerHTML = 'Fichier' + escapeHtml(dateEnvoi) + ', <strong>' + compterArticles(recu) +
-      '</strong> article(s). C\'est le même voyage que celui déjà sur cet iPhone.' +
-      (courant.id !== connu.id
-        ? '<br>Tu affiches actuellement « ' + escapeHtml(courant.nom) +
-          ' » : la fusion se fera dans « ' + escapeHtml(connu.nom) + ' », qui s\'affichera ensuite.'
-        : '') +
-      '<br>Résultat de la fusion : ' + texteStats(resultat.stats) +
-      '<br><br>Après la fusion, renvoie ce voyage à l\'autre iPhone pour qu\'il ait aussi la liste complète.';
-    ajouterBouton('Fusionner dans « ' + connu.nom + ' »', 'modal-confirm', () => appliquerFusion('connu'));
-    ajouterBouton('Annuler', 'modal-cancel', () => closeModal('modalFusion'));
-  } else {
-    const memeNom = data.voyages.filter(v => normaliserTexte(v.nom) === normaliserTexte(recu.nom));
-    titre.textContent = 'Voyage reçu : « ' + recu.nom + ' »';
-    if (memeNom.length > 0) {
-      const cible = memeNom.find(v => v.id === courant.id) || memeNom[0];
-      const resultat = fusionnerVoyages(cible, recu);
-      fusionEnAttente.resultat = resultat;
-      fusionEnAttente.cibleId = cible.id;
-      details.innerHTML = 'Fichier' + escapeHtml(dateEnvoi) + ', <strong>' + compterArticles(recu) +
-        '</strong> article(s). Un voyage du même nom existe déjà sur cet iPhone, mais ce n\'est pas la copie envoyée au départ.' +
-        '<br><br>Pour n\'en garder qu\'un, avec le même nom des deux côtés, fusionne-les : ' +
-        texteStats(resultat.stats);
-      ajouterBouton('Fusionner avec « ' + cible.nom + ' »', 'modal-confirm', () => appliquerFusion('cible'));
-      if (data.voyages.length < MAX_VOYAGES) {
-        ajouterBouton('Ajouter quand même comme nouveau voyage', 'modal-cancel', () => appliquerFusion('nouveau'));
-      }
-    } else {
-      const resultat = fusionnerVoyages(courant, recu);
-      fusionEnAttente.resultat = resultat;
-      fusionEnAttente.cibleId = courant.id;
-      details.innerHTML = 'Fichier' + escapeHtml(dateEnvoi) + ', <strong>' + compterArticles(recu) +
-        '</strong> article(s). Ce voyage n\'est pas encore sur cet iPhone.' +
-        (supprimeIci ? '<br><strong>Attention :</strong> un voyage de ce nom avait été supprimé sur cet iPhone.' : '') +
-        '<br><br>Départ normal : <strong>ajoute-le</strong>, il gardera exactement le même nom « ' +
-        escapeHtml(recu.nom) + ' » sur les deux iPhones. Affichez ensuite ce voyage tous les deux pour le remplir et fusionner.' +
-        '<br><br>Ne fusionne avec le voyage affiché « ' + escapeHtml(courant.nom) +
-        ' » que si c\'est en réalité le même voyage sous un autre nom : ' + texteStats(resultat.stats);
-      if (data.voyages.length < MAX_VOYAGES) {
-        ajouterBouton('Ajouter « ' + recu.nom + ' »', 'modal-confirm', () => appliquerFusion('nouveau'));
-      }
-      ajouterBouton('Fusionner avec « ' + courant.nom + ' »', 'modal-cancel', () => appliquerFusion('cible'));
-    }
-    ajouterBouton('Annuler', 'modal-cancel', () => closeModal('modalFusion'));
-  }
-  document.getElementById('modalFusion').classList.add('show');
-}
-
-function appliquerFusion(mode) {
-  if (!fusionEnAttente) return;
-  try { localStorage.setItem(BACKUP_FUSION_KEY, JSON.stringify(data)); } catch(e) {}
-  const recu = fusionEnAttente.recu;
-  let voyageFinal;
-  if (mode === 'nouveau') {
-    voyageFinal = normaliserVoyage(recu);
-    data.voyages.push(voyageFinal);
-  } else {
-    voyageFinal = fusionEnAttente.resultat.voyage;
-    const cibleId = mode === 'connu' ? fusionEnAttente.connuId
-      : (fusionEnAttente.cibleId || data.activeVoyageId);
-    const idx = data.voyages.findIndex(v => v.id === cibleId);
-    if (idx === -1) { closeModal('modalFusion'); return; }
-    voyageFinal.activePerson = data.voyages[idx].activePerson;
-    data.voyages[idx] = voyageFinal;
-  }
-  voyageFinal.fusionRecueLe = Date.now();
-  data.activeVoyageId = voyageFinal.id;
-  data.voyagesSupprimes = (data.voyagesSupprimes || [])
-    .filter(x => x.id !== recu.id && x.id !== voyageFinal.id);
-  fusionEnAttente = null;
-  save();
-  closeModal('modalFusion');
-  renderAll();
-  if (mode === 'nouveau') {
-    alert('Voyage « ' + voyageFinal.nom + ' » ajouté, avec le même nom que sur l\'autre iPhone. ' +
-      'Affichez ce voyage tous les deux pour le remplir, puis fusionnez quand vous voulez.');
-  } else {
-    alert('Fusion faite : « ' + voyageFinal.nom + ' » contient maintenant ' +
-      compterArticles(voyageFinal) + ' article(s). Renvoie ce voyage à l\'autre iPhone pour qu\'il ait aussi la liste complète.');
-  }
-}
-
-function askUndoFusion() {
-  document.getElementById('modalUndoFusion').classList.add('show');
-}
-function doUndoFusion() {
-  let backup = null;
-  try { backup = localStorage.getItem(BACKUP_FUSION_KEY); } catch(e) {}
-  closeModal('modalUndoFusion');
-  if (!backup) return;
-  try {
-    data = normaliserData(JSON.parse(backup));
-    localStorage.removeItem(BACKUP_FUSION_KEY);
-    save();
-    renderAll();
-  } catch(e) {
-    alert('Impossible d\'annuler cette fusion.');
-  }
-}
+  <div id="lecture" class="lecture" hidden>
+    <div class="lecture-haut">
+      <button id="lectureRetour">← Retour au tri</button>
+      <button id="lecturePdf">📄 PDF</button>
+    </div>
+    <div id="lectureContenu"></div>
+  </div>
 
 
-renderAll();
-</script>
+  <div id="aide" class="lecture" hidden>
+    <div class="lecture-haut">
+      <button id="aideFermer">← Retour à l'appli</button>
+    </div>
+    <div class="guide">
+      <h2>Mode d'emploi</h2>
+      <p class="note">Aide à la préparation — ne remplace ni SOFIA, ni l'AZBA, ni la VAC.</p>
 
+      <details><summary>0. Une seule fois : créer le raccourci « Copier SOFIA »</summary>
+        <p>Il copie toute la page SOFIA d'un coup (sans sélectionner à la main).</p>
+        <ol>
+          <li>Réglages → Apps → Raccourcis → Avancé : activez <b>Autoriser l'exécution des scripts</b>.</li>
+          <li>App <b>Raccourcis</b> → <b>＋</b> → renommez-le <b>Copier SOFIA</b>.</li>
+          <li>Ajoutez l'action <b>Exécuter JavaScript sur une page web</b>, effacez le texte proposé et mettez seulement :<br><code>completion(document.body.innerText);</code></li>
+          <li>Ajoutez l'action <b>Copier dans le presse-papiers</b>.</li>
+          <li>Bouton <b>ⓘ</b> en bas → activez <b>Dans la feuille de partage</b> → ✓.</li>
+          <li>En haut, ligne « Recevoir … depuis Feuille partagée » : touchez le premier mot bleu → <b>Effacer</b> → cochez seulement <b>Pages web Safari</b> → ✓.</li>
+          <li>Dans « Exécuter JavaScript sur <b>Page web</b> », touchez <b>Page web</b> → <b>Entrée du raccourci</b>.</li>
+          <li>‹ pour sortir (enregistrement automatique).</li>
+        </ol>
+        <p><b>Sans raccourci</b> : sur la page SOFIA, appui long sur le texte → faites glisser jusqu'en bas → Copier.</p>
+      </details>
+
+      <details open><summary>1. Avant chaque vol : la routine</summary>
+        <ol>
+          <li><b>SkyDemon</b> (facultatif) : préparez la nav, puis exportez le plan de vol (fichier <b>.flightplan</b>) dans Fichiers. Appli → <b>Carte → 📂 Importer SkyDemon</b> : la route s'affiche avec ses points tournants.</li>
+          <li>Dans l'appli, touchez <b>🌐 SOFIA</b> (en haut) et faites votre briefing (PIB trajet) <b>pour la date du vol</b>, même départ et même arrivée.</li>
+          <li>Sur la page du briefing : <b>Partager</b> (carré avec flèche) → <b>faites défiler tout en bas</b> → <b>Copier SOFIA</b> (la 1ʳᵉ fois : Autoriser). Sur PC : <b>Ctrl+A</b> puis <b>Ctrl+C</b>.</li>
+          <li>Appli → <b>Briefing → 📋 Coller le briefing SOFIA</b> (sur PC : clic dans le cadre puis <b>Ctrl+V</b>) : heure, durée et plafond sont repris ; la route SkyDemon est gardée si le départ et l'arrivée sont les mêmes.</li>
+          <li><b>Vérifiez la date</b> dans le bandeau de la carte. Message « Route remplacée par celle du briefing SOFIA » ? Le briefing collé ne correspond pas à votre nav : refaites-le.</li>
+          <li>Ajustez la <b>durée réelle</b> du vol (SOFIA met souvent 12 h).</li>
+          <li>Lisez <b>« À lire »</b> : le plus important est en haut (zones R, avertissements W, GNSS, obstacles).</li>
+          <li><b>Carte</b> : vérifiez votre trait de nav au milieu des repères.</li>
+          <li><b>🗺 AZBA</b> : les branches RTBA actives pendant votre vol sont dessinées sur la carte (couche <b>AZBA / RTBA</b> dans Couches), d'après le NOTAM SOFIA collé — plus besoin de capture d'écran. Rouge foncé = plancher au sol, rose = plancher au-dessus du sol ; le réseau inactif est masqué (Couches › « Réseau RTBA inactif » pour l'afficher) ; touchez une branche pour ses horaires. Si votre couloir de NOTAM est étroit (ex. 5 NM), le NOTAM RTBA peut manquer dans le briefing : le plus simple : demandez à SOFIA un grand couloir (30 NM) et réglez « Couloir NOTAM » (5 NM par exemple) dans Votre vol : l'appli lit le RTBA dans tout le briefing et ne garde à lire que les NOTAM proches de la route (en vol local : proches de votre zone de vol local). Le tri suit la route si vous la modifiez. Si le trajet est introuvable ou si un point est inconnu, le couloir n'est pas appliqué et l'appli le dit. En secours, Carte › Couches › « Coller le NOTAM RTBA séparé ». En cas de doute, contrôlez sur la carte AZBA officielle (lien AZBA en haut).</li>
+        </ol>
+      </details>
+
+      <details><summary>2. Onglet Briefing</summary>
+        <ul>
+          <li><b>À lire</b> : NOTAM actifs pendant votre vol et sous votre altitude, cochés par défaut.</li>
+          <li><b>Écartés</b> : hors créneau, au-dessus de vous, IFR seul, administratif, ou déclencheur TT « activable par NOTAM ». Jetez-y un œil.</li>
+          <li><b>⚠ Déclencheur de SUP AIP sans activation par NOTAM</b> : la zone peut être active selon le SUP lui-même (ex. ZRT Ochey) → lisez le SUP.</li>
+          <li><b>⚠ Briefing produit il y a…</b> : briefing ancien, refaites-le.</li>
+          <li>Touchez un NOTAM pour l'ouvrir ; les cases cochées vont dans <b>📖 Lire</b> et <b>📄 PDF</b>.</li>
+        </ul>
+      </details>
+
+      <details><summary>3. Onglet Carte</summary>
+        <ul>
+          <li>Bandeau en haut : votre <b>créneau</b> (heure de Paris). Touchez-le pour le modifier.</li>
+          <li><b>Route</b> : reprise automatiquement du briefing SOFIA (départ → arrivée) ou importée de SkyDemon. Le <b>✎</b> sur la carte permet d'ajouter / déplacer / supprimer un point du doigt.</li>
+          <li><b>📂 Importer SkyDemon</b> : importez la route de SkyDemon (fichier <b>.flightplan</b>) ou un fichier <b>.gpx</b> / <b>.kml</b> (Air Mate…) ; les points tournants sont repris.</li>
+          <li><b>Vol local</b> : « LFGY » seul → cercle de rayon réglable.</li>
+          <li>Numéros = NOTAM cochés (touchez pour le détail). Λ = obstacle. Pointillés = cercle indicatif (bouton ◯ pour les masquer).</li>
+          <li><b>⛶</b> plein écran, <b>✕ Quitter</b> en bas pour sortir.</li>
+          <li><b>250k</b> : la carte SIA au 1/250 000 <b>Strasbourg Alsace Lorraine</b>. Téléchargez gratuitement le PDF sur le site du SIA (Boutique → Produits numériques en libre disposition → « Carte Strasbourg Alsace Lorraine – format PDF »), puis touchez <b>250k</b> et choisissez ce PDF : l'appli vérifie le quadrillage, cale la carte et la découpe (1 à 3 min, gardez l'appli ouverte). La carte est ensuite rangée dans l'appareil (≈ 18 Mo), hors connexion ; le PDF peut être supprimé. Nouvelle édition : même chose avec le nouveau PDF (Couches → « Charger une autre édition 250k »). Un fichier .kmz de la carte est aussi accepté. Hors de la feuille, OFM reste visible dessous.</li>
+          <li><b>Carte numérique → OFM / Bossy</b> : votre CartaBossy à la place d'OFM, sans calage. La 1ʳᵉ fois, touchez <b>Bossy</b> et choisissez le fichier <b>.kmz</b> acheté : il est rangé dans l'appareil, hors connexion. Ensuite, passez de l'une à l'autre avec <b>OFM / Bossy</b>. Choisissez « Nord-Est seulement » (≈ 45 Mo) pour gagner de la place ; ensuite le fichier .kmz peut être supprimé de Fichiers. Nouvelle édition : lien « charger une autre édition » sous la carte.</li>
+        </ul>
+      </details>
+
+      <details><summary>4. Mes zones (ZRT d'un SUP AIP)</summary>
+        <ol>
+          <li>Dans le SUP AIP (PDF), rubrique <b>Limites latérales / Lateral limits</b> : copiez tout le bloc de coordonnées (arcs et cercles compris).</li>
+          <li><b>Mesurer une distance</b> : posez deux doigts sur la carte et gardez-les immobiles une demi-seconde : la distance et le cap entre eux s'affichent (et restent 4 s). Un simple zoom à deux doigts ne mesure rien. Pour une mesure précise, touchez la <b>règle</b> à droite de la carte, puis deux points.</li>
+          <li><b>Mes zones → ＋ Ajouter</b> : tapez le nom, plancher, plafond, remarque (horaires, fréquence).</li>
+          <li><b>Sauvegarder</b> met toutes vos zones dans un petit fichier à garder hors du téléphone (mail, iCloud, Drive) ; <b>Restaurer</b> le relit, y compris sur un autre appareil. Rien n'est supprimé, et l'appli demande avant de remplacer une zone modifiée.</li>
+          <li><b>Vérifier les SUP</b> : l'appli lit seule la liste des SUP AIP du SIA quand vous l'ouvrez avec du réseau, et n'affiche une ligne dans Briefing que s'il y a du nouveau. (Secours : copiez la page du SIA et collez-la dans Mes zones.) Elle compare le numéro écrit dans la référence de chaque zone : dates différentes (appliquées seulement si vous confirmez), SUP absent (la zone reste en place, avec ⚠), et autres SUP citant vos lieux. Si la liste est incomplète, rien n'est déclaré absent. Vos zones ne quittent pas l'appareil.</li>
+          <li>Notez la <b>référence</b> (n° du SUP AIP) et ses dates de <b>début</b> et de <b>fin</b> : la zone disparaît toute seule de la carte une fois le SUP terminé (selon le jour du vol réglé dans Briefing), et « ⚠ SUP terminé » s'affiche dans Mes zones.</li>
+          <li>Collez dans la grande case → « ✓ X coordonnées lues ».</li>
+          <li><b>👁 Aperçu</b>, comparez avec le dessin du SUP (ou SkyDemon), puis <b>✓ Enregistrer</b>.</li>
+        </ol>
+        <p>🎯 centrer · 👁/🚫 afficher/masquer · ✎ modifier · 🗑 supprimer. Touchez l'intérieur d'une zone (hors numéros) pour sa fiche.</p>
+      </details>
+
+      <details><summary>5. Cartes image (autre carte / secours)</summary>
+        <ol>
+          <li>Pour l'AZBA, la capture n'est plus nécessaire : collez le briefing SOFIA, les branches actives se dessinent sur les cartes numériques (et sur une capture calée). Gardez la capture en secours, par exemple si le NOTAM RTBA n'est pas dans votre briefing.</li>
+          <li>Capture d'écran de la carte (nord en haut). Pour l'AZBA : réglez d'abord 📅 sur l'heure du vol.</li>
+          <li><b>Cartes image</b>, choisissez <b>Capture AZBA</b> ou <b>Autre carte</b> (VAC, carte Bossy si vous n'avez pas le .kmz, carte d'une autre région…), puis <b>Image</b>.</li>
+          <li>Calage en 2 points, <b>éloignés et en diagonale</b> :
+            <ul><li>Carte avec quadrillage (Bossy, carte SIA…) : croisement du quadrillage (degrés écrits au bord) ou centre d'un terrain + code OACI ;</li>
+            <li>AZBA : petit rond d'une ville + son nom (Nancy, Mulhouse…).</li></ul></li>
+          <li>Route, NOTAM et zones s'affichent dessus ; <b>📤 Partager</b> pour l'image.</li>
+        </ol>
+        <p>Repères décalés ? Un degré mal saisi : <b>↺ Recaler</b>.</p>
+      </details>
+
+      <details><summary>6. Onglet Outils : Décoder, Lexique, Chercher, Codes</summary>
+        <ul>
+          <li><b>Décoder</b> : un code Q (QRRCA) ou un NOTAM entier → explication et « en vigueur maintenant ? ».</li>
+          <li><b>Lexique</b> : abréviations (PPR, HJ, RDL…).</li>
+          <li><b>Chercher</b> : un mot (voltige, piste…) → le code Q correspondant.</li>
+          <li><b>Codes</b> : liste complète des sujets et états.</li>
+        </ul>
+      </details>
+
+      <details><summary>7. Bon à savoir</summary>
+        <ul>
+          <li>NOTAM et AZBA sont en <b>UTC</b> ; l'appli affiche l'heure de Paris (UTC +2 l'été, +1 l'hiver).</li>
+          <li>Le <b>RTBA</b> du jour figure aussi dans un NOTAM SOFIA (« ZONES AIRFORCE RTBA ACT ») : l'appli en tire la couche <b>AZBA / RTBA</b> de la carte (seules les branches actives sont dessinées, plus marquées et nommées si elles coupent votre route ou passent à moins de 3 NM ; horaires au toucher, verdict par rapport à votre route ; 63 des 65 branches ont un tracé embarqué, R145B et R191B n'en ont pas). Les NOTAM RTBA ne figurent plus dans la liste des NOTAM ni en marqueurs sur la carte : ils alimentent uniquement cette couche. Et si votre couloir étroit les a fait sortir du briefing, collez-les séparément (Couches → « Coller le NOTAM RTBA séparé ») : l'appli n'en garde que les créneaux et une ligne « RTBA actif pendant votre vol » dans Briefing. La carte AZBA du SIA n'offre pas d'accès public réutilisable : c'est donc le NOTAM officiel collé qui alimente la couche, avec les tracés FFVP embarqués (simplifiés, la carte AZBA officielle fait foi). Si votre briefing ne contient pas ce NOTAM, refaites-le ou contrôlez sur le site du SIA.</li>
+          <li><b>TT</b> = déclencheur de SUP AIP, pas une activation.</li>
+          <li>Vos données (briefing, zones, captures) restent <b>sur ce téléphone</b>.</li>
+          <li>L'appli se met à jour toute seule : le numéro de version est affiché en bas.</li>
+        </ul>
+      </details>
+    </div>
+  </div>
+  <div id="toast" class="toast"></div>
+  <div id="annulation" class="annulation" role="status" hidden><span>Briefing effacé</span><button id="btnAnnuler">Annuler</button></div>
+
+  <script src="./codes.js"></script>
+  <script src="./leaflet.js"></script>
+  <script src="./aerodromes.js"></script>
+  <script src="./app.js"></script>
+  <script src="./bossy.js"></script>
+  <script src="./c250conv.js"></script>
+  <script src="./zonesr.js"></script>
+  <script src="./carte.js"></script>
 </body>
 </html>

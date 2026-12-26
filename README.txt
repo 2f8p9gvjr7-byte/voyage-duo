@@ -1,4 +1,4 @@
-VOYAGE DUO — v1.9
+VOYAGE DUO — v1.9.1
 =================
 
 Appli SÉPARÉE des anciennes (CL et CLV) : autre dépôt, autre
